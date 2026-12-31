@@ -1,0 +1,461 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate Project Files
+        run: |
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/java/com/example/dg8045control
+
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "DG8045Control"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.7.2" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          kotlin.code.style=official
+          org.gradle.jvmargs=-Xmx2048m
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.example.dg8045control"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.example.dg8045control"
+                  minSdk = 24
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+
+          dependencies {
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("androidx.core:core-ktx:1.15.0")
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+
+              <application
+                  android:allowBackup="true"
+                  android:label="DG8045 Control"
+                  android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+                  android:usesCleartextTraffic="true">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:layoutDirection="rtl">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="56dp"
+                  android:background="#1565C0"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingHorizontal="12dp">
+
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="إدارة راوتر DG8045"
+                      android:textColor="#FFFFFF"
+                      android:textSize="18sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnRefresh"
+                      style="?android:attr/borderlessButtonStyle"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="تحديث"
+                      android:textColor="#FFFFFF" />
+
+                  <Button
+                      android:id="@+id/btnSettings"
+                      style="?android:attr/borderlessButtonStyle"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="البيانات"
+                      android:textColor="#FFFFFF" />
+              </LinearLayout>
+
+              <ProgressBar
+                  android:id="@+id/progressBar"
+                  style="?android:attr/progressBarStyleHorizontal"
+                  android:layout_width="match_parent"
+                  android:layout_height="4dp"
+                  android:indeterminate="true"
+                  android:visibility="gone" />
+
+              <WebView
+                  android:id="@+id/webView"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1" />
+
+              <HorizontalScrollView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:background="#F5F5F5"
+                  android:padding="6dp"
+                  android:scrollbars="none">
+
+                  <LinearLayout
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:orientation="horizontal">
+
+                      <Button
+                          android:id="@+id/btnWifi"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginEnd="6dp"
+                          android:text="الواي فاي" />
+
+                      <Button
+                          android:id="@+id/btnDevices"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginEnd="6dp"
+                          android:text="المتصلين" />
+
+                      <Button
+                          android:id="@+id/btnBlock"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginEnd="6dp"
+                          android:text="الحظر" />
+
+                      <Button
+                          android:id="@+id/btnSchedule"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginEnd="6dp"
+                          android:text="الوقت المخصص" />
+
+                      <Button
+                          android:id="@+id/btnSpeed"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="السرعة" />
+                  </LinearLayout>
+              </HorizontalScrollView>
+
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/dg8045control/MainActivity.kt
+          package com.example.dg8045control
+
+          import android.annotation.SuppressLint
+          import android.graphics.Bitmap
+          import android.net.http.SslError
+          import android.os.Bundle
+          import android.view.View
+          import android.webkit.SslErrorHandler
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.ProgressBar
+          import androidx.appcompat.app.AlertDialog
+          import androidx.appcompat.app.AppCompatActivity
+
+          class MainActivity : AppCompatActivity() {
+
+              private val routerHost = "192.168.1.1"
+              private val routerUrl = "https://192.168.1.1/"
+
+              private lateinit var webView: WebView
+              private lateinit var progressBar: ProgressBar
+
+              private var savedUser = "admin"
+              private var savedPass = ""
+              private var autoLoginAttempted = false
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+
+                  webView = findViewById(R.id.webView)
+                  progressBar = findViewById(R.id.progressBar)
+
+                  loadCredentials()
+
+                  webView.settings.apply {
+                      javaScriptEnabled = true
+                      domStorageEnabled = true
+                      loadWithOverviewMode = true
+                      useWideViewPort = true
+                      builtInZoomControls = true
+                      displayZoomControls = false
+                  }
+
+                  webView.webViewClient = object : WebViewClient() {
+
+                      override fun onReceivedSslError(
+                          view: WebView?,
+                          handler: SslErrorHandler?,
+                          error: SslError?
+                      ) {
+                          if (error?.url?.contains(routerHost) == true) {
+                              handler?.proceed()
+                          } else {
+                              handler?.cancel()
+                          }
+                      }
+
+                      override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                          progressBar.visibility = View.VISIBLE
+                      }
+
+                      override fun onPageFinished(view: WebView?, url: String?) {
+                          progressBar.visibility = View.GONE
+                          webView.postDelayed({ injectAutoLogin() }, 500)
+                      }
+                  }
+
+                  findViewById<Button>(R.id.btnRefresh).setOnClickListener {
+                      autoLoginAttempted = false
+                      webView.reload()
+                  }
+                  findViewById<Button>(R.id.btnSettings).setOnClickListener {
+                      showSettingsDialog()
+                  }
+
+                  findViewById<Button>(R.id.btnWifi).setOnClickListener {
+                      navigateToSection("#home_network", listOf("Home Network", "WLAN Settings", "Wi-Fi"))
+                  }
+                  findViewById<Button>(R.id.btnDevices).setOnClickListener {
+                      navigateToSection("#lan_devices", listOf("LAN Devices", "WLAN Access", "Connected Devices"))
+                  }
+                  findViewById<Button>(R.id.btnBlock).setOnClickListener {
+                      navigateToSection("#mac_filter", listOf("WLAN Filtering", "MAC Filter", "Access Control"))
+                  }
+                  findViewById<Button>(R.id.btnSchedule).setOnClickListener {
+                      navigateToSection("#parent_control", listOf("Parental Control", "Time Control"))
+                  }
+                  findViewById<Button>(R.id.btnSpeed).setOnClickListener {
+                      navigateToSection("#bandwidth", listOf("Bandwidth Control", "QoS", "Internet"))
+                  }
+
+                  webView.loadUrl(routerUrl)
+
+                  if (savedPass.isEmpty()) {
+                      showSettingsDialog()
+                  }
+              }
+
+              private fun loadCredentials() {
+                  val prefs = getSharedPreferences("router_prefs", MODE_PRIVATE)
+                  savedUser = prefs.getString("user", "admin") ?: "admin"
+                  savedPass = prefs.getString("pass", "") ?: ""
+              }
+
+              private fun saveCredentials(user: String, pass: String) {
+                  val prefs = getSharedPreferences("router_prefs", MODE_PRIVATE)
+                  prefs.edit()
+                      .putString("user", user.trim())
+                      .putString("pass", pass)
+                      .apply()
+                  savedUser = user.trim()
+                  savedPass = pass
+                  autoLoginAttempted = false
+                  webView.loadUrl(routerUrl)
+              }
+
+              private fun injectAutoLogin() {
+                  if (savedPass.isEmpty() || autoLoginAttempted) return
+
+                  val safeUser = savedUser.replace("'", "\\'")
+                  val safePass = savedPass.replace("'", "\\'")
+
+                  val js = """
+                      (function() {
+                          var userInput = document.getElementById('index_username')
+                              || document.getElementById('txt_Username')
+                              || document.querySelector('input[type="text"]');
+                          var passInput = document.getElementById('password')
+                              || document.getElementById('txt_Password')
+                              || document.querySelector('input[type="password"]');
+                          var loginBtn = document.getElementById('loginbtn')
+                              || document.getElementById('button_login')
+                              || document.querySelector('button[type="submit"], input[type="button"], input[type="submit"]');
+
+                          if (userInput && passInput && userInput.offsetParent !== null) {
+                              userInput.value = '$safeUser';
+                              userInput.dispatchEvent(new Event('input', { bubbles: true }));
+                              userInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+                              passInput.value = '$safePass';
+                              passInput.dispatchEvent(new Event('input', { bubbles: true }));
+                              passInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+                              setTimeout(function() {
+                                  if (loginBtn) loginBtn.click();
+                              }, 300);
+                              return 'ok';
+                          }
+                          return 'skip';
+                      })();
+                  """.trimIndent()
+
+                  webView.evaluateJavascript(js) { result ->
+                      if (result?.contains("ok") == true) {
+                          autoLoginAttempted = true
+                      }
+                  }
+              }
+
+              private fun navigateToSection(hashRoute: String, keywords: List<String>) {
+                  val kwArray = keywords.joinToString(",") { "'$it'" }
+                  val js = """
+                      (function() {
+                          var kws = [$kwArray];
+                          var links = document.querySelectorAll('a, li, span, div');
+                          for (var i = 0; i < links.length; i++) {
+                              var txt = (links[i].innerText || '').trim().toLowerCase();
+                              for (var j = 0; j < kws.length; j++) {
+                                  if (txt === kws[j].toLowerCase() && links[i].offsetParent !== null) {
+                                      links[i].click();
+                                      return 'clicked';
+                                  }
+                              }
+                          }
+                          window.location.hash = '$hashRoute';
+                          return 'hash';
+                      })();
+                  """.trimIndent()
+                  webView.evaluateJavascript(js, null)
+              }
+
+              private fun showSettingsDialog() {
+                  val layout = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(50, 30, 50, 10)
+                  }
+
+                  val userEdit = EditText(this).apply {
+                      hint = "اسم المستخدم (UserName)"
+                      setText(savedUser)
+                  }
+                  val passEdit = EditText(this).apply {
+                      hint = "كلمة السر (Password)"
+                      inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                          android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                      setText(savedPass)
+                  }
+
+                  layout.addView(userEdit)
+                  layout.addView(passEdit)
+
+                  AlertDialog.Builder(this)
+                      .setTitle("بيانات دخول الراوتر")
+                      .setView(layout)
+                      .setPositiveButton("حفظ ودخول") { _, _ ->
+                          saveCredentials(userEdit.text.toString(), passEdit.text.toString())
+                      }
+                      .setNegativeButton("إلغاء", null)
+                      .show()
+              }
+
+              @Deprecated("Deprecated in Java")
+              override fun onBackPressed() {
+                  if (webView.canGoBack()) {
+                      webView.goBack()
+                  } else {
+                      super.onBackPressed()
+                  }
+              }
+          }
+          EOF
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.10'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DG8045Control-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
